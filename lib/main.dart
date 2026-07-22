@@ -2,6 +2,15 @@
 
 enum Genre { fantasy, detective, science, history, horror }
 
+class LibraryException implements Exception {
+  final String message;
+
+  LibraryException(this.message);
+
+  @override
+  String toString() => 'LibraryException: $message';
+}
+
 class Book {
   final String title;
   final String author;
@@ -35,7 +44,7 @@ class Book {
 }
 
 class Library {
-  List<Book> books = [];
+  final List<Book> books = [];
 
   void addBook(Book book) {
     books.add(book);
@@ -47,14 +56,13 @@ class Library {
 
   void showBooks() {
     if (books.isEmpty) {
-      print('В библиотеке пока нет книг.');
-      return;
+      throw LibraryException('В библиотеке пока нет книг.');
     }
-    print(' Список книг в библиотеке:');
+    print('Список книг в библиотеке:');
 
     for (int i = 0; i < books.length; i++) {
       final book = books[i];
-      final status = book.isBorrowed ? '❌ Выдана' : '✅ В наличии';
+      final status = book.isBorrowed ? 'Выдана' : 'В наличии';
 
       print('${i + 1}. ${book.title}');
       print('Автор: ${book.author}');
@@ -63,172 +71,226 @@ class Library {
     }
   }
 
-  bool borrowBook(String title) {
+  void borrowBook(String title) {
     for (var book in books) {
       if (book.title.toLowerCase() == title.toLowerCase()) {
         if (book.isBorrowed) {
-          print('Книга "${book.title}" уже выдана.');
-          return false;
+          throw LibraryException('Книга "${book.title}" уже выдана.');
         }
-
         book.isBorrowed = true;
         print('Книга "${book.title}" успешно выдана!');
-        return true;
+        return;
       }
     }
-    print('Книга "$title" не найдена в библиотеке.');
-    return false;
+    throw LibraryException('Книга "$title" не найдена в библиотеке.');
   }
 
-  bool returnBook(String title) {
+  void returnBook(String title) {
     for (var book in books) {
       if (book.title.toLowerCase() == title.toLowerCase()) {
         if (!book.isBorrowed) {
-          print('Книга "${book.title}" не была выдана');
-          return false;
+          throw LibraryException('Книга "${book.title}" не была выдана');
         }
         book.isBorrowed = false;
         print('Книга "${book.title}" успешно возвращена!');
-        return true;
+        return;
       }
     }
-    print('Книга $title не найдена в библиотеке.');
-    return false;
+    throw LibraryException('Книга "$title" не найдена в библиотеке.');
   }
 }
 
 void main() {
   print('═══════════════════════════════════════════');
-  print('📚 ДОБРО ПОЖАЛОВАТЬ В БИБЛИОТЕКУ 📚');
+  print('ДОБРО ПОЖАЛОВАТЬ В БИБЛИОТЕКУ 📚');
   print('═══════════════════════════════════════════\n');
 
-  // создаем библиотеку
   final library = Library();
 
-  // создаем книги
-  final book1 = Book(
-    title: 'Война и мир',
-    author: 'Лев Толстой',
-    genre: Genre.history,
+  // ========== Добавляем книги ==========
+  print('Добавляем книги...');
+
+  library.addBook(
+    Book(title: 'Война и мир', author: 'Лев Толстой', genre: Genre.history),
   );
 
-  final book2 = Book(
-    title: 'Гарри Поттер и философский камень',
-    author: 'Дж. К. Роулинг',
-    genre: Genre.fantasy,
+  library.addBook(
+    Book(
+      title: 'Гарри Поттер и философский камень',
+      author: 'Дж. К. Роулинг',
+      genre: Genre.fantasy,
+    ),
   );
 
-  final book3 = Book(
-    title: '1984',
-    author: 'Джордж Оруэлл',
-    genre: Genre.science,
+  library.addBook(
+    Book(title: '1984', author: 'Джордж Оруэлл', genre: Genre.science),
   );
 
-  final book4 = Book(
-    title: 'Шерлок Холмс',
-    author: 'Артур Конан Дойл',
-    genre: Genre.detective,
+  library.addBook(
+    Book(
+      title: 'Шерлок Холмс',
+      author: 'Артур Конан Дойл',
+      genre: Genre.detective,
+    ),
   );
 
-  final book5 = Book(
-    title: 'Сияние',
-    author: 'Стивен Кинг',
-    genre: Genre.horror,
+  library.addBook(
+    Book(title: 'Сияние', author: 'Стивен Кинг', genre: Genre.horror),
   );
 
-  // добавляем книги в библиотеку
-  print('➕ Добавляем книги в библиотеку...');
-  library.addBook(book1);
-  library.addBook(book2);
-  library.addBook(book3);
-  library.addBook(book4);
-  library.addBook(book5);
-  print('✅ Добавлено 5 книг.\n');
+  print('Добавлено 5 книг.\n');
 
-  // показываем все книги
-  print('📋 СПИСОК ВСЕХ КНИГ:');
-  print('─' * 50);
-  library.showBooks();
-  print('─' * 50);
-  print('');
-
-  // тест выдачи книг
-  print('🔁 ТЕСТИРОВАНИЕ ВЫДАЧИ КНИГ:');
+  // ========== Показываем все книги ==========
+  print('Показ всех книг:');
   print('─' * 50);
 
-  // Успешная выдача
-  library.borrowBook('Война и мир');
-
-  // Попытка выдать уже выданную книгу
-  library.borrowBook('Война и мир');
-
-  // Выдача другой книги
-  library.borrowBook('1984');
-
-  // Попытка выдать несуществующую книгу
-  library.borrowBook('Мастер и Маргарита');
+  try {
+    library.showBooks();
+  } on LibraryException catch (e) {
+    print('Ошибка: ${e.message}');
+  } catch (e) {
+    print('Неизвестная ошибка: $e');
+  }
 
   print('─' * 50);
   print('');
 
-  // обновленный список
-  print('📋 ОБНОВЛЕННЫЙ СПИСОК КНИГ:');
-  print('─' * 50);
-  library.showBooks();
-  print('─' * 50);
-  print('');
-
-  // тест возврата книг
-  print('🔄 ТЕСТИРОВАНИЕ ВОЗВРАТА КНИГ:');
+  // ========== Тест выдачи книг ==========
+  print('Выдача книг:');
   print('─' * 50);
 
-  // Успешный возврат
-  library.returnBook('Война и мир');
+  // 1. Успешная выдача
+  try {
+    library.borrowBook('Война и мир');
+  } on LibraryException catch (e) {
+    print('Ошибка: ${e.message}');
+  } catch (e) {
+    print('Неизвестная ошибка: $e');
+  }
 
-  // Попытка вернуть книгу, которая не была выдана
-  library.returnBook('Гарри Поттер и философский камень');
+  // 2. Попытка выдать уже выданную книгу
+  try {
+    library.borrowBook('Война и мир');
+  } on LibraryException catch (e) {
+    print('Ошибка: ${e.message}');
+  } catch (e) {
+    print('Неизвестная ошибка: $e');
+  }
 
-  // Попытка вернуть несуществующую книгу
-  library.returnBook('Мастер и Маргарита');
+  // 3. Успешная выдача другой книги
+  try {
+    library.borrowBook('1984');
+  } on LibraryException catch (e) {
+    print('Ошибка: ${e.message}');
+  } catch (e) {
+    print('Неизвестная ошибка: $e');
+  }
 
-  print('─' * 50);
-  print('');
+  // 4. Попытка выдать несуществующую книгу
+  try {
+    library.borrowBook('Мастер и Маргарита');
+  } on LibraryException catch (e) {
+    print('Ошибка: ${e.message}');
+  } catch (e) {
+    print('Неизвестная ошибка: $e');
+  }
 
-  // финальный список книг
-  print('📋 ФИНАЛЬНЫЙ СПИСОК КНИГ:');
-  print('─' * 50);
-  library.showBooks();
-  print('─' * 50);
-  print('');
-
-  // работа с json
-  print('💾 ТЕСТИРОВАНИЕ JSON:');
-  print('─' * 50);
-
-  // в json
-  final json = book1.toJson();
-  print('📤 Book → JSON:');
-  print(json);
-  print('');
-
-  // тест из json
-  final restoredBook = Book.fromJson(json);
-  print('📥 JSON → Book:');
-  print('Название: ${restoredBook.title}');
-  print('Автор: ${restoredBook.author}');
-  print('Жанр: ${restoredBook.genre.name}');
-  print('Статус: ${restoredBook.isBorrowed ? "Выдана" : "В наличии"}');
   print('─' * 50);
   print('');
 
-  // удаляем книгу
-  print('🗑️ УДАЛЕНИЕ КНИГИ:');
+  // ========== Обновленный список книг ==========
+  print('Обновленный список книг:');
   print('─' * 50);
-  library.removeBook(book5);
-  print('Книга "${book5.title}" удалена из библиотеки.');
+
+  try {
+    library.showBooks();
+  } on LibraryException catch (e) {
+    print('Ошибка: ${e.message}');
+  } catch (e) {
+    print('Неизвестная ошибка: $e');
+  }
+
+  print('─' * 50);
   print('');
 
-  print('📋 ИТОГОВЫЙ СПИСОК КНИГ:');
-  library.showBooks();
-  print('═══════════════════════════════════════════');
+  // ========== тест возврата книг ==========
+  print('Возврат книг:');
+  print('─' * 50);
+
+  // 1. Успешный возврат
+  try {
+    library.returnBook('Война и мир');
+  } on LibraryException catch (e) {
+    print('Ошибка: ${e.message}');
+  } catch (e) {
+    print('Неизвестная ошибка: $e');
+  }
+
+  // 2. Попытка вернуть книгу, которая не была выдана
+  try {
+    library.returnBook('Гарри Поттер и философский камень');
+  } on LibraryException catch (e) {
+    print('Ошибка: ${e.message}');
+  } catch (e) {
+    print('Неизвестная ошибка: $e');
+  }
+
+  // 3. Попытка вернуть несуществующую книгу
+  try {
+    library.returnBook('Мастер и Маргарита');
+  } on LibraryException catch (e) {
+    print('Ошибка: ${e.message}');
+  } catch (e) {
+    print('Неизвестная ошибка: $e');
+  }
+
+  print('─' * 50);
+  print('');
+
+  // ========== финальный список книг ==========
+  print('финальный список книг:');
+  print('─' * 50);
+
+  try {
+    library.showBooks();
+  } on LibraryException catch (e) {
+    print('Ошибка: ${e.message}');
+  } catch (e) {
+    print('Неизвестная ошибка: $e');
+  }
+
+  print('─' * 50);
+  print('');
+
+  // ========== тест удаления ==========
+  print('Удаление книги:');
+  print('─' * 50);
+
+  try {
+    final bookToRemove = library.books.firstWhere((b) => b.title == 'Сияние');
+    library.removeBook(bookToRemove);
+    print('Книга "${bookToRemove.title}" удалена.');
+  } on LibraryException catch (e) {
+    print('Ошибка: ${e.message}');
+  } catch (e) {
+    print('Неизвестная ошибка: $e');
+  }
+
+  print('─' * 50);
+  print('');
+
+  // ========== итог ==========
+  print('Итоговый список книг:');
+  print('─' * 50);
+
+  try {
+    library.showBooks();
+  } on LibraryException catch (e) {
+    print('Ошибка: ${e.message}');
+  } catch (e) {
+    print('Неизвестная ошибка: $e');
+  }
+
+  print('═' * 50);
+  print('Программа завершена.');
 }
